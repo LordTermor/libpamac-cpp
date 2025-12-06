@@ -1,0 +1,80 @@
+diff --git a/src/pamac_config.vala b/src/pamac_config.vala
+index 373fb54..d837798 100644
+--- a/src/pamac_config.vala
++++ b/src/pamac_config.vala
+@@ -195,28 +195,36 @@ namespace Pamac {
+ 			refresh_period = 6;
+ 			// load aur plugin
+ 			support_aur = false;
++#if ENABLE_AUR
+ 			aur_plugin_loader = new PluginLoader<AURPlugin> ("pamac-aur");
+ 			if (aur_plugin_loader.load ()) {
+ 				support_aur = true;
+ 			}
++#endif
+ 			// load appstream plugin
+ 			support_appstream = false;
++#if ENABLE_APPSTREAM
+ 			appstream_plugin_loader = new PluginLoader<AppstreamPlugin> ("pamac-appstream");
+ 			if (appstream_plugin_loader.load ()) {
+ 				support_appstream = true;
+ 			}
++#endif
+ 			// load snap plugin
+ 			support_snap = false;
++#if ENABLE_SNAP
+ 			snap_plugin_loader = new PluginLoader<SnapPlugin> ("pamac-snap");
+ 			if (snap_plugin_loader.load ()) {
+ 				support_snap = true;
+ 			}
++#endif
+ 			// load flatpak plugin
+ 			support_flatpak = false;
++#if ENABLE_FLATPAK
+ 			flatpak_plugin_loader = new PluginLoader<FlatpakPlugin> ("pamac-flatpak");
+ 			if (flatpak_plugin_loader.load ()) {
+ 				support_flatpak = true;
+ 			}
++#endif
+ 			reload ();
+ 		}
+ 
+@@ -259,30 +267,38 @@ namespace Pamac {
+ 		}
+ 
+ 		internal AURPlugin? get_aur_plugin () {
++#if ENABLE_AUR
+ 			if (support_aur) {
+ 				return aur_plugin_loader.get_plugin ();
+ 			}
++#endif
+ 			return null;
+ 		}
+ 
+ 		internal AppstreamPlugin? get_appstream_plugin () {
++#if ENABLE_APPSTREAM
+ 			if (support_appstream) {
+ 				return appstream_plugin_loader.get_plugin ();
+ 			}
++#endif
+ 			return null;
+ 		}
+ 
+ 		internal SnapPlugin? get_snap_plugin () {
++#if ENABLE_SNAP
+ 			if (support_snap) {
+ 				return snap_plugin_loader.get_plugin ();
+ 			}
++#endif
+ 			return null;
+ 		}
+ 
+ 		internal FlatpakPlugin? get_flatpak_plugin () {
++#if ENABLE_FLATPAK
+ 			if (support_flatpak) {
+ 				return flatpak_plugin_loader.get_plugin ();
+ 			}
++#endif
+ 			return null;
+ 		}
+ 

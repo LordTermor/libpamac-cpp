@@ -1,0 +1,32 @@
+# Build directories
+build/
+cmake-build-*/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.cache/
+
+# Compiled objects
+*.o
+*.so
+*.so.*
+*.a
+*.dylib
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+install_manifest.txt
+CTestTestfile.cmake
+
+# pkg-config generated
+*.pc
+
+# Editor backups
+*.bak
+*.orig
