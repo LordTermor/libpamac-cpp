@@ -9,8 +9,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Build Options
 # ============================================================================
 
+option(BUILD_SHARED_LIBS "Build shared libraries" ON)
+
 option(PAMAC_CPP_BUNDLE_LIBPAMAC 
-    "Bundle libpamac statically into shared library (ON) or use header-only wrapper with system libpamac (OFF)" 
+    "Bundle libpamac statically (ON) or use header-only wrapper with system libpamac (OFF)" 
     OFF)
 
 option(PAMAC_CPP_BUILD_EXAMPLES "Build examples" ON)
@@ -26,11 +28,18 @@ pkg_check_modules(ALPM REQUIRED IMPORTED_TARGET libalpm)
 pkg_check_modules(SOUP REQUIRED IMPORTED_TARGET libsoup-3.0)
 
 # ============================================================================
-# Mode 1: BUNDLED - Shared library with embedded static libpamac
+# Mode 1: BUNDLED - Library with embedded static libpamac
 # ============================================================================
 
 if(PAMAC_CPP_BUNDLE_LIBPAMAC)
-    message(STATUS "Building BUNDLED mode: libpamac-cpp.so with embedded libpamac")
+    # Determine library type based on BUILD_SHARED_LIBS
+    if(BUILD_SHARED_LIBS)
+        set(PAMAC_CPP_LIB_TYPE SHARED)
+        message(STATUS "Building BUNDLED SHARED mode: libpamac-cpp.so with embedded libpamac")
+    else()
+        set(PAMAC_CPP_LIB_TYPE STATIC)
+        message(STATUS "Building BUNDLED STATIC mode: libpamac-cpp.a with embedded libpamac")
+    endif()
     
     # Build static libpamac
     include(cmake/BuildLibpamac.cmake)
@@ -44,12 +53,12 @@ if(PAMAC_CPP_BUNDLE_LIBPAMAC)
     
     message(STATUS "  Using static libpamac: ${LIBPAMAC_STATIC_LIB}")
     
-    # Create the bundled shared library (header-only C++ with embedded libpamac)
-    # We need a minimal .cpp to create the shared library
+    # Create the bundled library (header-only C++ with embedded libpamac)
+    # We need a minimal .cpp to create the library
     file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/pamac_cpp_stub.cpp 
-        "// Stub file to create shared library with embedded libpamac\n")
+        "// Stub file to create library with embedded libpamac\n")
     
-    add_library(pamac-cpp SHARED
+    add_library(pamac-cpp ${PAMAC_CPP_LIB_TYPE}
         ${CMAKE_CURRENT_BINARY_DIR}/pamac_cpp_stub.cpp
     )
     
@@ -61,8 +70,6 @@ if(PAMAC_CPP_BUNDLE_LIBPAMAC)
     )
     
     target_link_libraries(pamac-cpp
-        PRIVATE
-            ${LIBPAMAC_STATIC_LIB}  # Embedded static libpamac
         PUBLIC
             PkgConfig::GLIB
             PkgConfig::SIGCPP
@@ -70,21 +77,44 @@ if(PAMAC_CPP_BUNDLE_LIBPAMAC)
             PkgConfig::SOUP
     )
     
-    # Embed static lib (don't hide symbols yet, they're needed by templates)
-    target_link_options(pamac-cpp PRIVATE
-        -Wl,--whole-archive ${LIBPAMAC_STATIC_LIB} -Wl,--no-whole-archive
-    )
+    if(BUILD_SHARED_LIBS)
+        # For shared library: embed static lib with --whole-archive
+        target_link_libraries(pamac-cpp PRIVATE ${LIBPAMAC_STATIC_LIB})
+        target_link_options(pamac-cpp PRIVATE
+            -Wl,--whole-archive ${LIBPAMAC_STATIC_LIB} -Wl,--no-whole-archive
+        )
+        set_target_properties(pamac-cpp PROPERTIES
+            VERSION ${PROJECT_VERSION}
+            SOVERSION 1
+        )
+        message(STATUS "  Output: libpamac-cpp.so (contains libpamac + C++ wrapper)")
+    else()
+        # For static library: bundle the static libpamac archive
+        # Create a combined static library using ar
+        set(COMBINED_LIB ${CMAKE_CURRENT_BINARY_DIR}/libpamac-cpp-combined.a)
+        
+        add_custom_command(TARGET pamac-cpp POST_BUILD
+            COMMAND ${CMAKE_AR} -M < ${CMAKE_CURRENT_BINARY_DIR}/combine.mri
+            COMMAND ${CMAKE_COMMAND} -E copy ${COMBINED_LIB} $<TARGET_FILE:pamac-cpp>
+            COMMENT "Combining pamac-cpp with libpamac into single static library"
+        )
+        
+        # Generate MRI script for ar to combine archives
+        file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/combine.mri CONTENT
+"CREATE ${COMBINED_LIB}
+ADDLIB $<TARGET_FILE:pamac-cpp>
+ADDLIB ${LIBPAMAC_STATIC_LIB}
+SAVE
+END
+")
+        message(STATUS "  Output: libpamac-cpp.a (contains libpamac + C++ wrapper)")
+    endif()
     
-    # Hide internal symbols, expose only C++ API
     set_target_properties(pamac-cpp PROPERTIES
-        VERSION ${PROJECT_VERSION}
-        SOVERSION 1
         OUTPUT_NAME pamac-cpp
     )
     
     target_compile_features(pamac-cpp PUBLIC cxx_std_23)
-    
-    message(STATUS "  Output: libpamac-cpp.so (contains libpamac + C++ wrapper)")
 
 # ============================================================================
 # Mode 2: HEADER-ONLY - Thin wrapper using system libpamac
