@@ -88,7 +88,7 @@ endif()
 
 # Export paths for use in parent CMakeLists.txt
 # Set in both current scope (for messages) and parent scope (for use in CMakeLists.txt)
-set(LIBPAMAC_INCLUDE_DIR ${LIBPAMAC_SOURCE_DIR}/src)
+set(LIBPAMAC_INCLUDE_DIR ${LIBPAMAC_BUILD_DIR}/src)
 set(LIBPAMAC_LIBRARY_DIR ${LIBPAMAC_BUILD_DIR}/src)
 set(LIBPAMAC_GIR_DIR ${LIBPAMAC_BUILD_DIR}/src)
 set(LIBPAMAC_BUILD_DIR ${LIBPAMAC_BUILD_DIR} PARENT_SCOPE)
